@@ -295,14 +295,20 @@
                 .reduce((sum, entry) => sum + Number(entry.hours), 0);
         }
 
+        // Bereken het aantal nieuwe jaarlijkse uren (0 in het startjaar, 368 vanaf het jaar daarna)
+        function getAnnualAllowanceForYear(year) {
+            return year <= state.startYear ? 0 : ANNUAL_ALLOWANCE;
+        }
+
         // Bereken meegenomen uren (carry-over) voor een specifiek jaar (recursief vanaf startYear)
         function getCarryOverForYear(year) {
             if (year <= state.startYear) {
                 return year === state.startYear ? state.initialCarryOver : 0;
             }
             const prevYearCarryOver = getCarryOverForYear(year - 1);
+            const prevYearAllowance = getAnnualAllowanceForYear(year - 1);
             const prevYearUsed = getUsedHoursForYear(year - 1);
-            return prevYearCarryOver + ANNUAL_ALLOWANCE - prevYearUsed;
+            return prevYearCarryOver + prevYearAllowance - prevYearUsed;
         }
 
         // UI updaten voor het geselecteerde jaar
@@ -315,12 +321,19 @@
 
             // Berekeningen uitvoeren
             const carryOver = getCarryOverForYear(selectedYear);
-            const totalAvailable = ANNUAL_ALLOWANCE + carryOver;
+            const annualAllowance = getAnnualAllowanceForYear(selectedYear);
+            const totalAvailable = annualAllowance + carryOver;
             const usedHours = getUsedHoursForYear(selectedYear);
             const remainingHours = totalAvailable - usedHours;
 
             // Saldo kaarten vullen
             document.getElementById('remainingHoursDisplay').textContent = `${formatNumber(remainingHours)} u`;
+            document.getElementById('remainingDaysSub').textContent = `${formatNumber(remainingHours / 8, 2)} dagen (o.b.v. 8u/dag)`;
+            document.getElementById('totalAvailableDisplay').textContent = `${formatNumber(totalAvailable)} u`;
+            document.getElementById('carryOverSub').textContent = `${formatNumber(annualAllowance)} u nieuw + ${formatNumber(carryOver)} u meegenomen`;
+            document.getElementById('usedHoursDisplay').textContent = `${formatNumber(usedHours)} u`;
+            document.getElementById('usedDaysSub').textContent = `${formatNumber(usedHours / 8, 2)} dagen opgenomen`;
+
             // Meegenomen saldo kaart (eenmalig handmatig in startjaar, daarna vastgezet)
             const manualContainer = document.getElementById('carryOverManualContainer');
             const autoContainer = document.getElementById('carryOverAutoContainer');
